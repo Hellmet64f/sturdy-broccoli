@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vibração Bluetooth + Diagnóstico Celular</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --card: #111827;
+      --card-2: #0b101d;
+      --border: #222e48;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --accent: #a855f7;
+      --bass: #f97316;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #18223d 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 12px 104px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    header { text-align: center; padding: 4px 0; }
+    header h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #fb923c, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--muted); margin-top: 4px; font-size: 0.88rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-title { font-size: 1rem; font-weight: 700; }
+
+    /* Diagnóstico */
+    .diag-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .diag-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding-bottom: 4px;
+    }
+    .diag-line:last-child { border-bottom: none; padding-bottom: 0; }
+    .diag-key { color: var(--muted); }
+    .diag-val { font-weight: 700; text-align: right; word-break: break-word; }
+    .ok-txt { color: #6ee7b7; }
+    .warn-txt { color: #fcd34d; }
+    .err-txt { color: #fca5a5; }
+
+    .btn-test-direct {
+      margin-top: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      cursor: pointer;
+    }
+    .btn-test-direct:active { transform: scale(0.98); }
+
+    .alert-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .status-left { display: flex; align-items: center; gap: 12px; }
+    .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--danger); box-shadow: 0 0 10px var(--danger); flex-shrink: 0;
+    }
+    .dot.connected { background: var(--success); box-shadow: 0 0 12px var(--success); }
+    .dot.warning { background: var(--warning); box-shadow: 0 0 12px var(--warning); }
+
+    .controller-name { font-weight: 700; font-size: 0.94rem; }
+    .controller-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+    }
+    .badge.ok { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+    .badge.no { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); }
+
+    select {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 8px; margin-top: 10px; width: 100%; font-size: 0.88rem;
+    }
+
+    /* Visualizador */
+    .visual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .motor-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; text-align: center;
+    }
+    .motor-box.active-bass { border-color: var(--bass); box-shadow: 0 0 18px rgba(249, 115, 22, 0.35); }
+    .motor-box.active-high { border-color: var(--accent); box-shadow: 0 0 18px rgba(168, 85, 247, 0.3); }
+    .motor-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .motor-value { font-size: 1.45rem; font-weight: 800; margin: 3px 0; font-variant-numeric: tabular-nums; }
+    .bar-bg { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--bass), var(--primary)); }
+    .bar-fill.high { background: linear-gradient(90deg, var(--primary), var(--accent)); }
+    canvas { width: 100%; height: 76px; background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; display: block; }
+
+    /* Abas */
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 11px 6px; border-radius: 10px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(59, 130, 246, 0.22));
+      border-color: var(--bass); color: var(--text);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .infinite-pill {
+      display: flex; align-items: center; gap: 8px; background: var(--card-2);
+      border: 1px solid var(--border); padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; user-select: none; font-weight: 700; font-size: 0.82rem;
+    }
+    .infinite-pill.on { border-color: var(--success); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+    .infinite-pill input { width: 17px; height: 17px; accent-color: var(--success); }
+
+    /* Efeitos */
+    .effects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 9px; }
+    .effect-btn {
+      background: #161f33; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 8px; color: var(--text); cursor: pointer; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .effect-btn.active {
+      border-color: var(--success);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.22), rgba(249, 115, 22, 0.18));
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+    }
+    .effect-icon { font-size: 1.5rem; }
+    .effect-name { font-weight: 700; font-size: 0.86rem; }
+    .effect-desc { font-size: 0.7rem; color: var(--muted); }
+
+    /* Gravador & Sequenciador */
+    .tap-pad {
+      background: linear-gradient(145deg, #1b2540, #12192b); border: 2px dashed #475569;
+      border-radius: 16px; padding: 34px 16px; text-align: center; cursor: pointer;
+      user-select: none; touch-action: none; margin: 10px 0;
+    }
+    .tap-pad.pressed {
+      transform: scale(0.98); border-style: solid; border-color: var(--bass);
+      background: linear-gradient(145deg, rgba(249, 115, 22, 0.35), rgba(168, 85, 247, 0.25));
+    }
+    .rec-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .btn-small {
+      border: 1px solid var(--border); background: #1b253b; color: var(--text);
+      padding: 11px 10px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+    .btn-small.rec-active { background: rgba(239, 68, 68, 0.25); border-color: var(--danger); color: #fca5a5; }
+    .btn-small.play-active { background: rgba(16, 185, 129, 0.22); border-color: var(--success); color: #6ee7b7; }
+
+    .seq-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 12px 0; }
+    @media (max-width: 520px) { .seq-grid { grid-template-columns: repeat(4, 1fr); } }
+    .step-cell {
+      background: var(--card-2); border: 2px solid var(--border); border-radius: 10px;
+      padding: 10px 4px; text-align: center; cursor: pointer; user-select: none;
+    }
+    .step-cell .step-num { font-size: 0.7rem; color: var(--muted); display: block; }
+    .step-cell .step-lvl { font-size: 0.78rem; font-weight: 800; margin-top: 3px; display: block; }
+    .step-cell.lvl-1 { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+    .step-cell.lvl-2 { border-color: #a855f7; background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+    .step-cell.lvl-3 { border-color: #f97316; background: rgba(249, 115, 22, 0.25); color: #fdba74; }
+    .step-cell.lvl-4 { border-color: #ef4444; background: rgba(239, 68, 68, 0.3); color: #fca5a5; }
+    .step-cell.playing-now { box-shadow: 0 0 16px #ffffffaa; transform: scale(1.06); border-color: #ffffff; }
+
+    .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .sliders-grid { grid-template-columns: 1fr; } }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; }
+    .control-header span.val { color: #fb923c; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--bass); height: 8px; cursor: pointer; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--card-2); border: 1px solid var(--border);
+      padding: 12px 14px; border-radius: 12px; margin-top: 10px;
+    }
+    .switch-row.active-bg { border-color: var(--success); background: rgba(16, 185, 129, 0.08); }
+    .switch-row small { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; line-height: 1.35; }
+    .switch-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; flex-shrink: 0; }
+
+    .sticky-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 10px 14px;
+      display: flex; justify-content: center; z-index: 100;
+    }
+    .sticky-inner { width: 100%; max-width: 920px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; }
+    .btn-action { border: none; border-radius: 12px; padding: 14px; font-size: 0.96rem; font-weight: 800; color: white; cursor: pointer; }
+    .btn-fire { background: linear-gradient(135deg, var(--bass), var(--primary)); }
+    .btn-stop { background: linear-gradient(135deg, var(--danger), #991b1b); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Controle Bluetooth no Celular (Com Diagnóstico)</h1>
+      <p>Corrigido para Android Bluetooth + Teste Direto para descobrir por que não vibra.</p>
+    </header>
+
+    <!-- Diagnóstico e Status -->
+    <section class="card">
+      <div class="status-row">
+        <div class="status-left">
+          <div id="statusDot" class="dot"></div>
+          <div>
+            <div id="controllerName" class="controller-name">Nenhum controle detectado ainda</div>
+            <div id="controllerSub" class="controller-sub">Pareie o controle no Bluetooth do celular e aperte qualquer botão nele.</div>
+          </div>
+        </div>
+        <div id="hapticBadge" class="badge">Aguardando</div>
+      </div>
+
+      <select id="gamepadSelect" class="hidden"></select>
+
+      <!-- Diagnóstico ao vivo -->
+      <div class="diag-box">
+        <div class="diag-line">
+          <span class="diag-key">Sistema / Endereço:</span>
+          <span id="diagEnv" class="diag-val">...</span>
+        </div>
+        <div class="diag-line">
+          <span class="diag-key">Botão apertado agora:</span>
+          <span id="diagButton" class="diag-val">Nenhum</span>
+        </div>
+        <div class="diag-line">
+          <span class="diag-key">Motor no navegador (vibrationActuator):</span>
+          <span id="diagActuator" class="diag-val">Aguardando controle...</span>
+        </div>
+        <div class="diag-line">
+          <span class="diag-key">Último envio para o controle:</span>
+          <span id="diagResult" class="diag-val">Ainda não enviado</span>
+        </div>
+      </div>
+
+      <button id="directTestBtn" class="btn-test-direct">⚡ TESTE DIRETO 1 SEGUNDO (100% FORÇA)</button>
+
+      <div id="platformAlert" class="alert-box hidden"></div>
+    </section>
+
+    <!-- Monitor Ao Vivo -->
+    <section class="card">
+      <div class="visual-grid">
+        <div id="strongBox" class="motor-box">
+          <div class="motor-label">Motor Grave (Esquerdo)</div>
+          <div id="strongLive" class="motor-value">0%</div>
+          <div class="bar-bg"><div id="strongBar" class="bar-fill"></div></div>
+        </div>
+        <div id="weakBox" class="motor-box">
+          <div class="motor-label">Motor Agudo (Direito)</div>
+          <div id="weakLive" class="motor-value">0%</div>
+          <div class="bar-bg"><div id="weakBar" class="bar-fill high"></div></div>
+        </div>
+      </div>
+      <canvas id="waveCanvas" width="840" height="76"></canvas>
+    </section>
+
+    <!-- Modos -->
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="presets">💥 Formas Prontas</button>
+        <button class="tab-btn" data-tab="tap">👆 Gravar no Dedo</button>
+        <button class="tab-btn" data-tab="seq">🎛️ Montar Blocos</button>
+      </div>
+
+      <div id="tab-presets" class="tab-panel active">
+        <div class="section-header">
+          <div class="section-title">Formas com Grave Reforçado</div>
+          <label id="infiniteLabel" class="infinite-pill on">
+            <input id="infiniteToggle" type="checkbox" checked />
+            <span>∞ Infinito: LIGADO</span>
+          </label>
+        </div>
+
+        <div class="effects-grid">
+          <button class="effect-btn" data-effect="subgrave"><span class="effect-icon">🔊</span><span class="effect-name">Subwoofer Grave</span><span class="effect-desc">Peso puro contínuo</span></button>
+          <button class="effect-btn" data-effect="explosao"><span class="effect-icon">💥</span><span class="effect-name">BOOMM Explodir</span><span class="effect-desc">Onda de choque pesada</span></button>
+          <button class="effect-btn" data-effect="nuke"><span class="effect-icon">💣</span><span class="effect-name">Bomba Nuclear</span><span class="effect-desc">Mega grave prolongado</span></button>
+          <button class="effect-btn" data-effect="tiro"><span class="effect-icon">🔫</span><span class="effect-name">Tiro Pesado</span><span class="effect-desc">Coice forte + recuo</span></button>
+          <button class="effect-btn" data-effect="metralhadora"><span class="effect-icon">🔥</span><span class="effect-name">Metralhadora</span><span class="effect-desc">Rajada grave rápida</span></button>
+          <button class="effect-btn" data-effect="soco"><span class="effect-icon">🥊</span><span class="effect-name">Soco Brutal</span><span class="effect-desc">Pancada seca no peito</span></button>
+          <button class="effect-btn" data-effect="trovao"><span class="effect-icon">🌩️</span><span class="effect-name">Trovão Grave</span><span class="effect-desc">Estrondo longo pesado</span></button>
+          <button class="effect-btn" data-effect="terremoto"><span class="effect-icon">🌋</span><span class="effect-name">Terremoto</span><span class="effect-desc">Tremor profundo</span></button>
+          <button class="effect-btn" data-effect="coracao"><span class="effect-icon">💓</span><span class="effect-name">Coração Grave</span><span class="effect-desc">TUM-TUM pesado</span></button>
+          <button class="effect-btn" data-effect="motor"><span class="effect-icon">🏎️</span><span class="effect-name">Motor V8</span><span class="effect-desc">Ronco grosso</span></button>
+          <button class="effect-btn" data-effect="choque"><span class="effect-icon">⚡</span><span class="effect-name">Choque Forte</span><span class="effect-desc">Pulso rápido tenso</span></button>
+          <button class="effect-btn" data-effect="continuo"><span class="effect-icon">🌊</span><span class="effect-name">Liso Infinito</span><span class="effect-desc">Força constante</span></button>
+        </div>
+      </div>
+
+      <div id="tab-tap" class="tab-panel">
+        <div class="section-header" style="margin-bottom:0;">
+          <div class="section-title">Crie seu Ritmo Tocando / Segurando</div>
+          <span id="recStatusText" class="badge">Pronto para gravar</span>
+        </div>
+        <div id="tapPad" class="tap-pad">
+          <h3>👆 TOQUE OU SEGURE AQUI</h3>
+          <p>Ou aperte o botão <strong>A / X</strong> do controle Bluetooth.</p>
+        </div>
+        <div class="rec-controls">
+          <button id="recStartBtn" class="btn-small">🔴 Gravar Meu Ritmo</button>
+          <button id="recPlayBtn" class="btn-small" disabled>♾️ Tocar Meu Ritmo</button>
+          <button id="recClearBtn" class="btn-small">🗑️ Limpar</button>
+        </div>
+      </div>
+
+      <div id="tab-seq" class="tab-panel">
+        <div class="section-header" style="margin-bottom:4px;">
+          <div class="section-title">Monte sua Batida (Clique nos blocos)</div>
+          <button id="seqPlayBtn" class="btn-small">♾️ Tocar Sequência</button>
+        </div>
+        <div id="seqGrid" class="seq-grid"></div>
+        <div class="sliders-grid" style="margin-top: 10px;">
+          <div class="control-group">
+            <div class="control-header"><span>Velocidade (BPM)</span><span id="bpmVal" class="val">120 BPM</span></div>
+            <input id="bpmSlider" type="range" min="40" max="260" step="5" value="120" />
+          </div>
+          <div class="control-group">
+            <div class="control-header"><span>Duração da Batida</span><span id="gateVal" class="val">70%</span></div>
+            <input id="gateSlider" type="range" min="20" max="100" step="5" value="70" />
+          </div>
+        </div>
+        <div class="rec-controls" style="margin-top: 12px;">
+          <button id="seqPresetFunk" class="btn-small">🥁 Batida Pesada</button>
+          <button id="seqPresetRandom" class="btn-small">🎲 Aleatório</button>
+          <button id="seqClearBtn" class="btn-small">🗑️ Zerar Blocos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ajustes -->
+    <section class="card">
+      <div class="section-title" style="margin-bottom: 12px;">Ajuste de Grave, Força e Bluetooth Celular</div>
+      <div class="sliders-grid">
+        <div class="control-group">
+          <div class="control-header"><span>🔊 Reforço de Grave</span><span id="bassVal" class="val">+65%</span></div>
+          <input id="bassSlider" type="range" min="0" max="100" value="65" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Força Geral</span><span id="masterVal" class="val">100%</span></div>
+          <input id="masterSlider" type="range" min="0" max="100" value="100" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Motor Grave (Esquerdo)</span><span id="strongVal" class="val">100%</span></div>
+          <input id="strongSlider" type="range" min="0" max="100" value="100" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Motor Agudo (Direito)</span><span id="weakVal" class="val">55%</span></div>
+          <input id="weakSlider" type="range" min="0" max="100" value="55" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Pausa entre Ciclos</span><span id="pauseVal" class="val">120 ms</span></div>
+          <input id="pauseSlider" type="range" min="0" max="2000" step="25" value="120" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Velocidade do Efeito</span><span id="speedVal" class="val">1.0x</span></div>
+          <input id="speedSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>📱 Modo Bluetooth Estável (Recomendado no Android)</strong>
+          <small>Espaça os comandos (~130 ms) para o Android não cancelar o motor antes dele girar via Bluetooth.</small>
+        </div>
+        <input id="androidBtMode" type="checkbox" />
+      </div>
+
+      <div id="bgRow" class="switch-row">
+        <div>
+          <strong>Manter Ativo em 2º Plano (Áudio Keep-Alive)</strong>
+          <small>Mantém o site rodando ao minimizar o Chrome no Android.</small>
+        </div>
+        <input id="bgModeToggle" type="checkbox" />
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Vibrar o próprio celular também</strong>
+          <small>Pulsa o motor interno do Android junto com o controle.</small>
+        </div>
+        <input id="phoneVibrateToggle" type="checkbox" />
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Segurar RT / R2 no controle dispara o efeito</strong>
+          <small>Segure o gatilho direito no controle para disparar.</small>
+        </div>
+        <input id="holdTriggerMode" type="checkbox" />
+      </div>
+    </section>
+  </div>
+
+  <div class="sticky-bar">
+    <div class="sticky-inner">
+      <button id="fireOnceBtn" class="btn-action btn-fire">Disparar 1x</button>
+      <button id="stopBtn" class="btn-action btn-stop">PARAR TUDO</button>
+    </div>
+  </div>
+
+  <script>
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    const statusDot = document.getElementById('statusDot');
+    const controllerNameEl = document.getElementById('controllerName');
+    const controllerSubEl = document.getElementById('controllerSub');
+    const hapticBadge = document.getElementById('hapticBadge');
+    const gamepadSelect = document.getElementById('gamepadSelect');
+
+    const diagEnv = document.getElementById('diagEnv');
+    const diagButton = document.getElementById('diagButton');
+    const diagActuator = document.getElementById('diagActuator');
+    const diagResult = document.getElementById('diagResult');
+    const directTestBtn = document.getElementById('directTestBtn');
+    const platformAlert = document.getElementById('platformAlert');
+
+    const strongLive = document.getElementById('strongLive');
+    const weakLive = document.getElementById('weakLive');
+    const strongBar = document.getElementById('strongBar');
+    const weakBar = document.getElementById('weakBar');
+    const strongBox = document.getElementById('strongBox');
+    const weakBox = document.getElementById('weakBox');
+
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    const infiniteToggle = document.getElementById('infiniteToggle');
+    const infiniteLabel = document.getElementById('infiniteLabel');
+    const effectButtons = document.querySelectorAll('.effect-btn');
+
+    const tapPad = document.getElementById('tapPad');
+    const recStartBtn = document.getElementById('recStartBtn');
+    const recPlayBtn = document.getElementById('recPlayBtn');
+    const recClearBtn = document.getElementById('recClearBtn');
+    const recStatusText = document.getElementById('recStatusText');
+
+    const seqGrid = document.getElementById('seqGrid');
+    const seqPlayBtn = document.getElementById('seqPlayBtn');
+    const bpmSlider = document.getElementById('bpmSlider');
+    const gateSlider = document.getElementById('gateSlider');
+    const bpmVal = document.getElementById('bpmVal');
+    const gateVal = document.getElementById('gateVal');
+    const seqPresetFunk = document.getElementById('seqPresetFunk');
+    const seqPresetRandom = document.getElementById('seqPresetRandom');
+    const seqClearBtn = document.getElementById('seqClearBtn');
+
+    const bassSlider = document.getElementById('bassSlider');
+    const masterSlider = document.getElementById('masterSlider');
+    const strongSlider = document.getElementById('strongSlider');
+    const weakSlider = document.getElementById('weakSlider');
+    const pauseSlider = document.getElementById('pauseSlider');
+    const speedSlider = document.getElementById('speedSlider');
+
+    const bassVal = document.getElementById('bassVal');
+    const masterVal = document.getElementById('masterVal');
+    const strongVal = document.getElementById('strongVal');
+    const weakVal = document.getElementById('weakVal');
+    const pauseVal = document.getElementById('pauseVal');
+    const speedVal = document.getElementById('speedVal');
+
+    const androidBtMode = document.getElementById('androidBtMode');
+    const bgRow = document.getElementById('bgRow');
+    const bgModeToggle = document.getElementById('bgModeToggle');
+    const phoneVibrateToggle = document.getElementById('phoneVibrateToggle');
+    const holdTriggerMode = document.getElementById('holdTriggerMode');
+    const fireOnceBtn = document.getElementById('fireOnceBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    const historyStrong = new Array(150).fill(0);
+    const historyWeak = new Array(150).fill(0);
+
+    // Ativa automaticamente o modo Bluetooth estável no Android
+    androidBtMode.checked = isAndroid;
+
+    let selectedIndex = null;
+    let playMode = 'none';
+    let currentEffect = 'subgrave';
+    let oneShotOnly = false;
+    let phase = 'playing';
+    let phaseStart = 0;
+    let lastHapticSend = 0;
+    let lastPhoneVibrate = 0;
+    let lastTriggerHeld = false;
+    let lastPadButtonHeld = false;
+
+    let isRecording = false;
+    let recordedFrames = [];
+    let isPadDown = false;
+
+    const seqSteps = [3, 0, 1, 0, 4, 0, 3, 2, 3, 0, 3, 0, 4, 2, 1, 3];
+    const levelNames = ['OFF', 'Leve', 'Médio', 'GRAVE', 'BOOM'];
+    let lastActiveStep = -1;
+    let keepAliveAudio = null;
+
+    // =========================================================================
+    // Diagnóstico de Ambiente
+    // =========================================================================
+    function updateEnvDiagnostics() {
+      const proto = location.protocol;
+      const secure = window.isSecureContext;
+      const osLabel = isIOS ? 'iPhone/iPad (iOS)' : (isAndroid ? 'Android' : 'Computador');
+
+      diagEnv.textContent = `${osLabel} • ${proto} (${secure ? 'Seguro' : 'Não seguro'})`;
+      diagEnv.className = `diag-val ${secure ? 'ok-txt' : 'warn-txt'}`;
+
+      const alerts = [];
+      if (isIOS) {
+        alerts.push('⚠️ <strong>iPhone / iPad detectado:</strong> A Apple bloqueia vibração de controle em todos os navegadores do iOS (Safari e Chrome). Não funciona no iPhone via site.');
+      } else if (!secure || proto === 'file:' || proto === 'content:') {
+        alerts.push('⚠️ <strong>Arquivo local aberto no celular (' + proto + '):</strong> No Android, o Chrome frequentemente bloqueia a vibração de controles Bluetooth quando aberto direto do Gerenciador de Arquivos/WhatsApp. Para funcionar 100% no celular, abra este HTML por um link <strong>HTTPS</strong> (ex: GitHub Pages / Netlify Drop) ou <code>localhost</code>.');
+      }
+
+      if (alerts.length > 0) {
+        platformAlert.innerHTML = alerts.join('<br><br>');
+        platformAlert.classList.remove('hidden');
+      } else {
+        platformAlert.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // Formas de Onda
+    // =========================================================================
+    function evaluateEffect(name, t) {
+      switch (name) {
+        case 'subgrave': {
+          const duration = 400;
+          return { s: 0.88 + 0.12 * Math.sin((t / duration) * Math.PI * 2), w: 0.08, duration };
+        }
+        case 'nuke': {
+          const duration = 2000;
+          if (t < 450) return { s: 1.0, w: 0.45, duration };
+          const p = Math.max(0, 1 - (t - 450) / 1550);
+          return { s: Math.min(1, (0.35 + 0.65 * p) * (0.82 + 0.18 * Math.sin(t * 0.02))), w: 0.2 * p, duration };
+        }
+        case 'explosao': {
+          const duration = 1350;
+          if (t < 260) return { s: 1.0, w: 0.75, duration };
+          if (t < 680) {
+            const p = 1 - (t - 260) / 420;
+            return { s: (0.55 + 0.45 * p) * (0.85 + 0.15 * Math.sin(t * 0.05)), w: 0.35 * p, duration };
+          }
+          const p = Math.max(0, 1 - (t - 680) / 670);
+          return { s: 0.6 * p, w: 0.15 * p, duration };
+        }
+        case 'tiro': {
+          const duration = 210;
+          if (t < 85) return { s: 1.0, w: 0.7, duration };
+          if (t < 150) return { s: 0.75, w: 0.15, duration };
+          return { s: 0.3 * Math.max(0, 1 - (t - 150) / 60), w: 0, duration };
+        }
+        case 'metralhadora': {
+          const duration = 110;
+          if (t < 60) return { s: 1.0, w: 0.6, duration };
+          return { s: 0.1, w: 0.04, duration };
+        }
+        case 'soco': {
+          const duration = 270;
+          if (t < 110) return { s: 1.0, w: 0.2, duration };
+          const p = Math.max(0, 1 - (t - 110) / 160);
+          return { s: 0.65 * p, w: 0.05 * p, duration };
+        }
+        case 'trovao': {
+          const duration = 1500;
+          if (t < 80) return { s: 0.35, w: 0.85, duration };
+          if (t < 190) return { s: 0, w: 0, duration };
+          const p = Math.max(0, 1 - (t - 190) / 1310);
+          return { s: Math.min(1, 1.0 * p * (0.7 + 0.3 * Math.sin(t * 0.022)) + 0.1 * p), w: 0.12 * p, duration };
+        }
+        case 'terremoto': {
+          const duration = 550;
+          return { s: 0.8 + 0.2 * Math.sin(t * 0.04), w: 0.2 + 0.25 * Math.cos(t * 0.075), duration };
+        }
+        case 'coracao': {
+          const duration = 880;
+          if (t < 140) return { s: 1.0, w: 0.12, duration };
+          if (t < 230) return { s: 0, w: 0, duration };
+          if (t < 370) return { s: 0.82, w: 0.08, duration };
+          return { s: 0, w: 0, duration };
+        }
+        case 'motor': {
+          const duration = 450;
+          const rev = 0.6 + 0.4 * Math.sin((t / duration) * Math.PI);
+          return { s: rev * (0.85 + 0.15 * Math.sin(t * 0.09)), w: 0.25 * rev, duration };
+        }
+        case 'choque': {
+          const duration = 360;
+          const on = (Math.floor(t / 45) % 2) === 0;
+          return { s: on ? 0.75 : 0, w: on ? 0.9 : 0, duration };
+        }
+        case 'continuo':
+        default:
+          return { s: 1.0, w: 0.5, duration: 250 };
+      }
+    }
+
+    function applyBassAndSliders(rawS, rawW) {
+      const bassBoost = Number(bassSlider.value) / 100;
+      const master = Number(masterSlider.value) / 100;
+      const sMult = Number(strongSlider.value) / 100;
+      const wMult = Number(weakSlider.value) / 100;
+
+      let s = rawS > 0 ? Math.min(1, Math.pow(rawS, 1 - bassBoost * 0.45) * (1 + bassBoost * 0.35)) : 0;
+      let w = rawW * (1 - bassBoost * 0.45);
+
+      return {
+        s: Math.max(0, Math.min(1, s * master * sMult)),
+        w: Math.max(0, Math.min(1, w * master * wMult))
+      };
+    }
+
+    // =========================================================================
+    // Gamepad API + Diagnóstico Real
+    // =========================================================================
+    function getConnectedGamepads() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      return Array.from(pads).filter(Boolean);
+    }
+
+    function getSelectedGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      if (selectedIndex !== null && pads[selectedIndex]) return pads[selectedIndex];
+      const first = getConnectedGamepads()[0];
+      if (first) { selectedIndex = first.index; return first; }
+      return null;
+    }
+
+    function getActuator(gp) {
+      if (!gp) return null;
+      return gp.vibrationActuator || (gp.hapticActuators && gp.hapticActuators[0]) || null;
+    }
+
+    function refreshGamepadList() {
+      const pads = getConnectedGamepads();
+      if (pads.length === 0) {
+        selectedIndex = null;
+        statusDot.className = 'dot';
+        controllerNameEl.textContent = 'Nenhum controle detectado';
+        controllerSubEl.textContent = 'Pareie o controle no Bluetooth e aperte qualquer botão nele.';
+        hapticBadge.className = 'badge';
+        hapticBadge.textContent = 'Aguardando';
+        diagActuator.textContent = 'Sem controle conectado';
+        diagActuator.className = 'diag-val warn-txt';
+        gamepadSelect.classList.add('hidden');
+        return;
+      }
+
+      if (pads.length > 1) {
+        gamepadSelect.classList.remove('hidden');
+        gamepadSelect.innerHTML = '';
+        pads.forEach(gp => {
+          const opt = document.createElement('option');
+          opt.value = gp.index;
+          opt.textContent = `[Slot ${gp.index}] ${gp.id}`;
+          if (gp.index === selectedIndex) opt.selected = true;
+          gamepadSelect.appendChild(opt);
+        });
+      } else {
+        gamepadSelect.classList.add('hidden');
+        selectedIndex = pads[0].index;
+      }
+
+      const gp = getSelectedGamepad();
+      const actuator = getActuator(gp);
+      controllerNameEl.textContent = gp.id;
+      controllerSubEl.textContent = `Slot ${gp.index} • ${gp.buttons.length} botões detectados`;
+
+      if (actuator && (typeof actuator.playEffect === 'function' || typeof actuator.pulse === 'function')) {
+        statusDot.className = 'dot connected';
+        hapticBadge.className = 'badge ok';
+        hapticBadge.textContent = 'Motor Detectado';
+        const effs = Array.isArray(actuator.effects) ? actuator.effects.join(', ') : (actuator.type || 'dual-rumble');
+        diagActuator.textContent = `SIM (${effs})`;
+        diagActuator.className = 'diag-val ok-txt';
+      } else {
+        statusDot.className = 'dot warning';
+        hapticBadge.className = 'badge no';
+        hapticBadge.textContent = 'Sem Vibração (NULL)';
+        diagActuator.textContent = 'NULL — Celular/Controle não liberou motor';
+        diagActuator.className = 'diag-val err-txt';
+
+        platformAlert.innerHTML = '❌ <strong>O controle conectou, mas o celular reportou <code>vibrationActuator = null</code>!</strong><br>No Android, isso acontece quando: (1) o controle está em modo D-Input/Android em vez de <strong>modo Xbox (X-Input)</strong>; (2) o celular está abaixo do <strong>Android 12</strong>; ou (3) o modelo do controle não expõe o <code>VibratorManager</code> por Bluetooth.';
+        platformAlert.classList.remove('hidden');
+      }
+    }
+
+    async function sendVibrationCommand(s, w, durationMs) {
+      const gp = getSelectedGamepad();
+      const actuator = getActuator(gp);
+
+      if (actuator) {
+        try {
+          let res;
+          if (typeof actuator.playEffect === 'function') {
+            res = await actuator.playEffect('dual-rumble', {
+              startDelay: 0,
+              duration: durationMs,
+              strongMagnitude: s,
+              weakMagnitude: w
+            });
+          } else if (typeof actuator.pulse === 'function') {
+            res = await actuator.pulse(Math.max(s, w), durationMs);
+          }
+          if (!document.hidden) {
+            diagResult.textContent = `Enviado (${Math.round(s*100)}% / ${durationMs}ms) → ${res || 'OK'}`;
+            diagResult.className = 'diag-val ok-txt';
+          }
+        } catch (err) {
+          diagResult.textContent = `Erro: ${err.name || err.message}`;
+          diagResult.className = 'diag-val err-txt';
+        }
+      } else {
+        diagResult.textContent = 'Bloqueado: vibrationActuator ausente';
+        diagResult.className = 'diag-val err-txt';
+      }
+
+      if (phoneVibrateToggle.checked && typeof navigator.vibrate === 'function') {
+        const now = performance.now();
+        if ((s > 0.12 || w > 0.12) && now - lastPhoneVibrate >= 75) {
+          lastPhoneVibrate = now;
+          navigator.vibrate(90);
+        }
+      }
+    }
+
+    // Botão de Teste Direto 1 Segundo
+    directTestBtn.addEventListener('click', async () => {
+      stopAll();
+      refreshGamepadList();
+      updateVisual(1, 1);
+      await sendVibrationCommand(1.0, 1.0, 1000);
+      setTimeout(() => { if (playMode === 'none') updateVisual(0, 0); }, 1000);
+    });
+
+    // =========================================================================
+    // Visualizador & Gráfico
+    // =========================================================================
+    function updateVisual(s, w) {
+      const sPct = Math.round(s * 100), wPct = Math.round(w * 100);
+      strongLive.textContent = `${sPct}%`;
+      weakLive.textContent = `${wPct}%`;
+      strongBar.style.width = `${sPct}%`;
+      weakBar.style.width = `${wPct}%`;
+      strongBox.classList.toggle('active-bass', sPct > 3);
+      weakBox.classList.toggle('active-high', wPct > 3);
+
+      historyStrong.push(s); historyStrong.shift();
+      historyWeak.push(w); historyWeak.shift();
+      if (!document.hidden) drawWaveform();
+    }
+
+    function drawWaveform() {
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, h - 8); ctx.lineTo(w, h - 8); ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(0, h - 8);
+      for (let i = 0; i < historyStrong.length; i++) {
+        ctx.lineTo((i / (historyStrong.length - 1)) * w, h - 8 - historyStrong[i] * (h - 16));
+      }
+      ctx.lineTo(w, h - 8); ctx.closePath();
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.28)'; ctx.fill();
+
+      ctx.beginPath();
+      for (let i = 0; i < historyStrong.length; i++) {
+        const x = (i / (historyStrong.length - 1)) * w;
+        const y = h - 8 - historyStrong[i] * (h - 16);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+
+    // =========================================================================
+    // 2º Plano (Áudio Keep-Alive)
+    // =========================================================================
+    function createKeepAliveWavUrl() {
+      const sampleRate = 8000, numSamples = 8000, dataSize = numSamples * 2;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+      const writeStr = (o, str) => { for (let i = 0; i < str.length; i++) view.setUint8(o + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE'); writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, dataSize, true);
+      for (let i = 0; i < numSamples; i++) view.setInt16(44 + i * 2, Math.round(Math.sin((i / sampleRate) * 20 * Math.PI * 2) * 16), true);
+      return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    }
+
+    bgModeToggle.addEventListener('change', async () => {
+      if (bgModeToggle.checked) {
+        if (!keepAliveAudio) {
+          keepAliveAudio = new Audio(createKeepAliveWavUrl());
+          keepAliveAudio.loop = true;
+          keepAliveAudio.volume = 0.05;
+        }
+        try {
+          await keepAliveAudio.play();
+          bgRow.classList.add('active-bg');
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({ title: 'Vibração Bluetooth Ativa', artist: 'Modo 2º Plano' });
+            navigator.mediaSession.playbackState = 'playing';
+          }
+        } catch (e) { bgModeToggle.checked = false; }
+      } else {
+        if (keepAliveAudio) keepAliveAudio.pause();
+        bgRow.classList.remove('active-bg');
+      }
+    });
+
+    // =========================================================================
+    // Sequenciador & Gravador
+    // =========================================================================
+    function renderSequencer() {
+      seqGrid.innerHTML = '';
+      seqSteps.forEach((lvl, idx) => {
+        const cell = document.createElement('div');
+        cell.className = `step-cell ${lvl > 0 ? 'lvl-' + lvl : ''}`;
+        cell.innerHTML = `<span class="step-num">${idx + 1}</span><span class="step-lvl">${levelNames[lvl]}</span>`;
+        cell.addEventListener('click', () => { seqSteps[idx] = (seqSteps[idx] + 1) % 5; renderSequencer(); });
+        seqGrid.appendChild(cell);
+      });
+    }
+
+    function highlightSeqStep(activeIdx) {
+      if (activeIdx === lastActiveStep) return;
+      lastActiveStep = activeIdx;
+      seqGrid.querySelectorAll('.step-cell').forEach((c, i) => c.classList.toggle('playing-now', i === activeIdx));
+    }
+
+    seqPlayBtn.addEventListener('click', () => playMode === 'sequencer' ? stopAll() : startSequencer());
+    seqPresetFunk.addEventListener('click', () => { [4,0,0,3,0,0,3,0,4,0,1,0,3,2,3,0].forEach((v,i)=>seqSteps[i]=v); renderSequencer(); });
+    seqPresetRandom.addEventListener('click', () => { for (let i=0;i<16;i++) seqSteps[i]=Math.random()<0.45?0:Math.floor(Math.random()*4)+1; renderSequencer(); });
+    seqClearBtn.addEventListener('click', () => { seqSteps.fill(0); renderSequencer(); });
+
+    function startSequencer() {
+      clearActiveButtons(); playMode = 'sequencer'; oneShotOnly = false; phaseStart = performance.now();
+      seqPlayBtn.classList.add('play-active'); seqPlayBtn.textContent = '⏹ Parar Sequência';
+    }
+
+    function setPadActive(down) {
+      if (isPadDown === down) return;
+      isPadDown = down; tapPad.classList.toggle('pressed', down);
+      if (!isRecording && playMode !== 'recorded' && playMode !== 'sequencer') {
+        if (down) playMode = 'manual_tap';
+        else if (playMode === 'manual_tap') { playMode = 'none'; sendVibrationCommand(0, 0, 20); updateVisual(0, 0); }
+      }
+    }
+
+    tapPad.addEventListener('pointerdown', (e) => { e.preventDefault(); setPadActive(true); });
+    window.addEventListener('pointerup', () => setPadActive(false));
+    window.addEventListener('pointercancel', () => setPadActive(false));
+
+    recStartBtn.addEventListener('click', () => {
+      if (isRecording) finishRecording();
+      else {
+        stopAll(); recordedFrames = []; isRecording = true;
+        recStartBtn.classList.add('rec-active'); recStartBtn.textContent = '⏹ Parar Gravação';
+        recStatusText.textContent = 'Gravando...'; recStatusText.className = 'badge no';
+      }
+    });
+
+    function finishRecording() {
+      isRecording = false; recStartBtn.classList.remove('rec-active'); recStartBtn.textContent = '🔴 Gravar Meu Ritmo';
+      if (recordedFrames.length > 2) {
+        recPlayBtn.disabled = false;
+        recStatusText.textContent = `Gravado (${(recordedFrames.length * 0.035).toFixed(1)}s)!`;
+        recStatusText.className = 'badge ok';
+      } else { recStatusText.textContent = 'Muito curto'; recStatusText.className = 'badge'; }
+    }
+
+    recPlayBtn.addEventListener('click', () => {
+      if (playMode === 'recorded') stopAll();
+      else if (recordedFrames.length > 0) {
+        clearActiveButtons(); playMode = 'recorded'; phaseStart = performance.now();
+        recPlayBtn.classList.add('play-active'); recPlayBtn.textContent = '⏹ Parar Meu Ritmo';
+      }
+    });
+
+    recClearBtn.addEventListener('click', () => {
+      if (playMode === 'recorded') stopAll();
+      recordedFrames = []; recPlayBtn.disabled = true; recStatusText.textContent = 'Pronto'; recStatusText.className = 'badge';
+    });
+
+    // =========================================================================
+    // Execução & Loop Adaptativo (Desktop 40ms vs Android Bluetooth 130ms)
+    // =========================================================================
+    function clearActiveButtons() {
+      effectButtons.forEach(b => b.classList.remove('active'));
+      seqPlayBtn.classList.remove('play-active'); seqPlayBtn.textContent = '♾️ Tocar Sequência';
+      recPlayBtn.classList.remove('play-active'); recPlayBtn.textContent = '♾️ Tocar Meu Ritmo';
+      highlightSeqStep(-1);
+    }
+
+    function startPresetEffect(name, singleShot = false) {
+      clearActiveButtons(); currentEffect = name; playMode = 'preset'; oneShotOnly = singleShot;
+      phase = 'playing'; phaseStart = performance.now(); lastHapticSend = 0;
+      effectButtons.forEach(b => b.classList.toggle('active', b.dataset.effect === name));
+    }
+
+    async function stopAll() {
+      if (isRecording) finishRecording();
+      playMode = 'none'; oneShotOnly = false; clearActiveButtons(); updateVisual(0, 0);
+      if (typeof navigator.vibrate === 'function') try { navigator.vibrate(0); } catch (e) {}
+      const gp = getSelectedGamepad(), actuator = getActuator(gp);
+      if (actuator && typeof actuator.reset === 'function') try { await actuator.reset(); } catch (e) {}
+    }
+
+    function engineTick() {
+      const now = performance.now();
+      const gp = getSelectedGamepad();
+
+      // Mostra botão apertado no diagnóstico em tempo real
+      if (gp) {
+        const pressedIdx = [];
+        for (let i = 0; i < gp.buttons.length; i++) {
+          if (gp.buttons[i].pressed || gp.buttons[i].value > 0.3) pressedIdx.push(`B${i}`);
+        }
+        if (!document.hidden) {
+          diagButton.textContent = pressedIdx.length ? pressedIdx.join(', ') : 'Nenhum';
+          diagButton.className = pressedIdx.length ? 'diag-val ok-txt' : 'diag-val';
+        }
+
+        if (document.querySelector('#tab-tap.active') && gp.buttons[0]) {
+          const btnA = gp.buttons[0].pressed;
+          if (btnA !== lastPadButtonHeld) { lastPadButtonHeld = btnA; setPadActive(btnA); }
+        }
+        if (holdTriggerMode.checked && gp.buttons[7]) {
+          const rtPressed = gp.buttons[7].value > 0.2;
+          if (rtPressed && !lastTriggerHeld) startPresetEffect(currentEffect, false);
+          else if (!rtPressed && lastTriggerHeld) stopAll();
+          lastTriggerHeld = rtPressed;
+        }
+      }
+
+      if (isRecording) {
+        const s = isPadDown ? 1.0 : 0, w = isPadDown ? 0.35 : 0;
+        recordedFrames.push({ s, w });
+        if (recordedFrames.length >= 430) finishRecording();
+        const out = applyBassAndSliders(s, w);
+        if (now - lastHapticSend >= (androidBtMode.checked ? 120 : 40)) {
+          lastHapticSend = now;
+          sendVibrationCommand(out.s, out.w, androidBtMode.checked ? 180 : 65);
+        }
+        updateVisual(out.s, out.w);
+        return;
+      }
+
+      let rawS = 0, rawW = 0;
+
+      if (playMode === 'manual_tap') {
+        rawS = isPadDown ? 1.0 : 0; rawW = isPadDown ? 0.35 : 0;
+      } else if (playMode === 'preset') {
+        const speed = Number(speedSlider.value), pauseMs = Number(pauseSlider.value);
+        if (phase === 'playing') {
+          const elapsed = (now - phaseStart) * speed;
+          const sample = evaluateEffect(currentEffect, elapsed);
+          if (elapsed >= sample.duration) {
+            const shouldLoop = (infiniteToggle.checked && !oneShotOnly && !holdTriggerMode.checked) ||
+                               (holdTriggerMode.checked && lastTriggerHeld);
+            if (shouldLoop) {
+              if (pauseMs > 0 && currentEffect !== 'subgrave' && currentEffect !== 'continuo') {
+                phase = 'paused'; phaseStart = now;
+              } else phaseStart = now;
+            } else { stopAll(); return; }
+          } else { rawS = sample.s; rawW = sample.w; }
+        } else if (phase === 'paused' && now - phaseStart >= pauseMs) {
+          phase = 'playing'; phaseStart = now;
+        }
+      } else if (playMode === 'recorded') {
+        if (recordedFrames.length === 0) { stopAll(); return; }
+        const idx = Math.floor(((now - phaseStart) * Number(speedSlider.value)) / 35) % recordedFrames.length;
+        rawS = recordedFrames[idx].s; rawW = recordedFrames[idx].w;
+      } else if (playMode === 'sequencer') {
+        const bpm = Number(bpmSlider.value), gate = Number(gateSlider.value) / 100;
+        const stepMs = (60000 / bpm) / 2, posMs = (now - phaseStart) % (stepMs * 16);
+        const stepIdx = Math.floor(posMs / stepMs);
+        if (!document.hidden) highlightSeqStep(stepIdx);
+        if ((posMs % stepMs) / stepMs <= gate) {
+          const lvl = seqSteps[stepIdx];
+          if (lvl === 1) { rawS = 0.45; rawW = 0.15; }
+          else if (lvl === 2) { rawS = 0.75; rawW = 0.25; }
+          else if (lvl === 3) { rawS = 1.0; rawW = 0.15; }
+          else if (lvl === 4) { rawS = 1.0; rawW = 0.9; }
+        }
+      }
+
+      if (playMode !== 'none') {
+        const out = applyBassAndSliders(rawS, rawW);
+        const intervalMs = androidBtMode.checked ? 130 : 40;
+        const sendDur = androidBtMode.checked ? 220 : 70;
+
+        if (now - lastHapticSend >= intervalMs) {
+          lastHapticSend = now;
+          if (out.s > 0.01 || out.w > 0.01) {
+            sendVibrationCommand(out.s, out.w, sendDur);
+          } else {
+            sendVibrationCommand(0, 0, 20);
+          }
+        }
+        updateVisual(out.s, out.w);
+      } else {
+        updateVisual(0, 0);
+      }
+    }
+
+    function startBackgroundTicker() {
+      try {
+        const blob = new Blob([`setInterval(() => postMessage('t'), 35);`], { type: 'application/javascript' });
+        const worker = new Worker(URL.createObjectURL(blob));
+        worker.onmessage = engineTick;
+      } catch (e) { setInterval(engineTick, 35); }
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => b.classList.remove('active'));
+        tabPanels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    effectButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const eff = btn.dataset.effect;
+        if (playMode === 'preset' && currentEffect === eff && !oneShotOnly) stopAll();
+        else startPresetEffect(eff, false);
+      });
+    });
+
+    fireOnceBtn.addEventListener('click', () => startPresetEffect(currentEffect, true));
+    stopBtn.addEventListener('click', stopAll);
+
+    function updateLabels() {
+      bassVal.textContent = `+${bassSlider.value}%`;
+      masterVal.textContent = `${masterSlider.value}%`;
+      strongVal.textContent = `${strongSlider.value}%`;
+      weakVal.textContent = `${weakSlider.value}%`;
+      pauseVal.textContent = `${pauseSlider.value} ms`;
+      speedVal.textContent = `${Number(speedSlider.value).toFixed(1)}x`;
+      bpmVal.textContent = `${bpmSlider.value} BPM`;
+      gateVal.textContent = `${gateSlider.value}%`;
+      const inf = infiniteToggle.checked;
+      infiniteLabel.classList.toggle('on', inf);
+      infiniteLabel.querySelector('span').textContent = inf ? '∞ Infinito: LIGADO' : '1x Único: DESLIGADO';
+    }
+
+    [bassSlider, masterSlider, strongSlider, weakSlider, pauseSlider, speedSlider, bpmSlider, gateSlider, infiniteToggle]
+      .forEach(el => el.addEventListener('input', updateLabels));
+
+    holdTriggerMode.addEventListener('change', () => {
+      if (!holdTriggerMode.checked) { lastTriggerHeld = false; stopAll(); }
+    });
+
+    gamepadSelect.addEventListener('change', () => {
+      stopAll(); selectedIndex = Number(gamepadSelect.value); refreshGamepadList();
+    });
+
+    window.addEventListener('gamepadconnected', refreshGamepadList);
+    window.addEventListener('gamepaddisconnected', refreshGamepadList);
+
+    renderSequencer();
+    updateLabels();
+    updateEnvDiagnostics();
+    refreshGamepadList();
+    drawWaveform();
+    startBackgroundTicker();
+  </script>
+</body>
+</html>
